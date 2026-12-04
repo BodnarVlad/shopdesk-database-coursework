@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} — ShopDesk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='shop.css') }}">
+</head>
+<body>
+  <aside>
+    <a class="brand" href="{{ url_for('index') }}">ShopDesk</a>
+    <p>Дані магазину</p>
+    {% for id, entity in entities.items() %}
+      <a class="{{ 'active' if page != 'report' and key == id }}" href="{{ url_for('records', key=id) }}">{{ entity[0] }}</a>
+    {% endfor %}
+    <p>Аналітика</p>
+    {% for id, report in reports.items() %}
+      <a class="{{ 'active' if page == 'report' and key == id }}" href="{{ url_for('reports', key=id) }}">{{ report[0] }}</a>
+    {% endfor %}
+  </aside>
+  <main>
+    <header>
+      <h1>{{ title }}</h1>
+      {% if page == 'records' %}<a class="button" href="{{ url_for('edit', key=key) }}">Додати запис</a>{% endif %}
+    </header>
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p class="notice {{ category }}" role="status">{{ message }}</p>
+    {% endfor %}
+    {% if page == 'edit' %}
+      <h2>{{ "Редагування запису №" ~ row_id if row_id else "Новий запис" }}</h2>
+      <form method="post" class="editor">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        {% for name, label, kind in fields %}
+          <label>{{ label }}
+          {% if kind in choices %}
+            <select name="{{ name }}" required><option value="">Оберіть</option>
+            {% for id, value in choices[kind].items() %}
+              <option value="{{ id }}" {{ 'selected' if values.get(name)|string == id|string }}>{{ value }}</option>
+            {% endfor %}
+            </select>
+          {% else %}
+            <input name="{{ name }}" type="{{ kind }}" value="{{ values.get(name) if values.get(name) is not none else '' }}" required>
+          {% endif %}
+          </label>
+        {% endfor %}
+        <button class="button">Зберегти</button> <a href="{{ url_for('records', key=key) }}">Скасувати</a>
+      </form>
+    {% else %}
+      <div class="table-area">
+      <table>
+        <thead><tr>
+          {% if page == 'records' %}
+            <th>№</th>{% for name, label, kind in fields %}<th>{{ label }}</th>{% endfor %}<th>Дії</th>
+          {% else %}
+            {% for column in columns %}<th>{{ column }}</th>{% endfor %}
+          {% endif %}
+        </tr></thead>
+        <tbody>
+          {% for row in rows %}<tr>
+            {% if page == 'records' %}
+              <td>{{ row.id }}</td>
+              {% for name, label, kind in fields %}
+                {% set value = row|attr(name) %}
+                <td>{{ choices[kind].get(value, value) if kind in choices else value }}</td>
+              {% endfor %}
+              <td class="actions"><a href="{{ url_for('edit', key=key, row_id=row.id) }}">Редагувати</a>
+                <form method="post" action="{{ url_for('delete', key=key, row_id=row.id) }}" onsubmit="return confirm('Видалити запис?')">
+                  <input type="hidden" name="csrf" value="{{ csrf }}">
+                  <button class="remove">Видалити</button>
+                </form>
+              </td>
+            {% else %}
+              {% for value in row %}<td>{{ '%.2f'|format(value) if value is float else value }}</td>{% endfor %}
+            {% endif %}
+          </tr>{% endfor %}
+        </tbody>
+      </table>
+      {% if not rows %}<p class="empty">Записів немає.</p>{% endif %}
+      </div>
+    {% endif %}
+  </main>
+</body>
+</html>
